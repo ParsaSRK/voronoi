@@ -55,8 +55,16 @@ inline Vector2 operator*(Vector2 u, float s) {
     return {u.x*s, u.y*s};
 }
 
+inline Vector2 operator*(float s, Vector2 u) {
+    return {u.x*s, u.y*s};
+}
+
 inline Vector2 operator/(Vector2 u, float s) {
     return u * (1/s);
+}
+
+inline bool operator==(Vector2 u, Vector2 v) {
+    return abs(u.x-v.x) < EPS && abs(u.y-v.y) < EPS;
 }
 
 inline Circle circumcenter(Vector2 A, Vector2 B, Vector2 C) {

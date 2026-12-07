@@ -21,10 +21,10 @@ inline vector<Polygon> Naive_Voronoi(const vector<Vector2>& sites) {
         bottom = max(bottom, sites[i].y);
     }
 
-//    left -= MARGIN;
-//    right += MARGIN;
-//    top -= MARGIN;
-//    bottom += MARGIN;
+    left   -= 10.f;
+    right  += 10.f;
+    top    -= 10.f;
+    bottom += 10.f;
 
     vector<Vector2> corners {
         {left, top},
