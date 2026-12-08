@@ -7,7 +7,7 @@
 using namespace std;
 
 const float MARGIN = 50.f;
-const float EPS = 1e-6f;
+const float EPS = 1e-5f;
 using u64 = std::size_t;
 
 using Polygon = vector<Vector2>;
@@ -39,6 +39,10 @@ inline float cross(Vector2 u, Vector2 v) {
     return u.x*v.y - u.y*v.x;
 }
 
+inline double cross64(Vector2 u, Vector2 v) {
+    return static_cast<double>(u.x) * v.y - static_cast<double>(u.y) * v.x;
+}
+
 inline float dot(Vector2 u, Vector2 v) {
     return u.x*v.x + u.y*v.y;
 }
@@ -65,6 +69,10 @@ inline Vector2 operator/(Vector2 u, float s) {
 
 inline bool operator==(Vector2 u, Vector2 v) {
     return abs(u.x-v.x) < EPS && abs(u.y-v.y) < EPS;
+}
+
+inline Vector2 operator-(Vector2 u) {
+    return {-u.x, -u.y};
 }
 
 inline Circle circumcenter(Vector2 A, Vector2 B, Vector2 C) {

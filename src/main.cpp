@@ -4,19 +4,20 @@
 #include <iostream>
 #include <array>
 #include <random>
+#include <chrono>
 
 #include "geometry.hpp"
 #include "naive_voronoi.hpp"
 #include "sutherland_hodgman.hpp"
+#include "HPI.hpp"
 
 using namespace std;
 
-const float HEIGHT = 2060;
-const float WIDTH = 3840;
-const u64 N = 1000;
+const float HEIGHT = 980;
+const float WIDTH = 1920;
+const u64 N = 10000;
 
 int main(int argc, char* argv[]) {
-
     if (argc > 2) {
         cout << "Usage: " << argv[0] << " {csv_file_path}\n";
         return 1;
@@ -40,14 +41,18 @@ int main(int argc, char* argv[]) {
         };
     }
 
-    InitWindow(WIDTH, HEIGHT, "Voronoi Diagram");
-    SetTargetFPS(60);
 
     vector<Polygon> polys;
-    double lastUpdate = -1.0;
+    {
+    }
+
+    InitWindow(WIDTH, HEIGHT, "Voronoi Diagram");
+    SetTargetFPS(60);
+    
+    double lastUpdate = -10.0;
     while (!WindowShouldClose()) {
         double now = GetTime();
-        if (now - lastUpdate >= 1.0) {
+        if (now - lastUpdate >= 2.0) {
             sites.clear();
             for(u64 i = 0; i < N; ++i) sites.push_back({distX(rng), distY(rng)});
             float xmin = sites[0].x;
@@ -69,7 +74,12 @@ int main(int argc, char* argv[]) {
                 sites[i].y = scale * (sites[i].y-Center.y) + HEIGHT/2;
             }
 
-            polys = sh_voronoi(sites);
+            auto start = chrono::steady_clock::now();
+            polys = hpi_voronoi(sites);
+            auto end = chrono::steady_clock::now();
+            double elapsed = chrono::duration<double>(end-start).count();
+
+            cout << "Elapsed: " << elapsed << " seconds." << endl;
             lastUpdate = now;
         }
 
