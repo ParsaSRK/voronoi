@@ -14,6 +14,7 @@ vector<Triangle> bowyer_watson_delaunay(vector<Vec2>& sites) {
     ld r = STCOEFF * max(right-left, bottom-top);
 
     vector<Triangle> triangles{};
+    triangles.reserve(2*n+1);
 
     // Add super triangle
     const ld c = cos(PI/6);
@@ -36,7 +37,7 @@ vector<Triangle> bowyer_watson_delaunay(vector<Vec2>& sites) {
         }
 
         // erase bad triangles
-        for(int j = triangles.size()-1; j >=0; --j) {
+        for(u64 j = triangles.size(); j-- > 0;) {
             if (bad[j]) {
                 auto& v = triangles[j].v;
                 array<u64, 3> e;
@@ -58,6 +59,8 @@ vector<Triangle> bowyer_watson_delaunay(vector<Vec2>& sites) {
             auto v2 = (-1ull >> 32) & e;
             triangles.push_back({i, v1, v2, sites});
         }
+
+        assert(triangles.size() == 2*(i+1)+1);
     }
     
     bad.assign(triangles.size(), 0);
@@ -73,7 +76,7 @@ vector<Triangle> bowyer_watson_delaunay(vector<Vec2>& sites) {
     }
 
     // erase bad triangles
-    for(int j = triangles.size()-1; j >= 0; --j) {
+    for(u64 j = triangles.size(); j-- > 0;) {
         if (bad[j]) {
             triangles[j] = move(triangles.back());
             triangles.pop_back();
@@ -81,7 +84,7 @@ vector<Triangle> bowyer_watson_delaunay(vector<Vec2>& sites) {
     }
 
     // cleanup sites
-    for(int i = 0; i < 3; ++i) sites.pop_back();
+    for(u64 i = 0; i < 3; ++i) sites.pop_back();
 
     return triangles;
 };

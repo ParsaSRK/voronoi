@@ -2,10 +2,6 @@
 
 using namespace std;
 
-static bool inside(Vec2 P, Vec2 A, Vec2 B) {
-    return (P-A).norm() <= (P-B).norm() + EPS;
-}
-
 static Vec2 isect(Vec2 P, Vec2 Q, Vec2 A, Vec2 B, bool& crossed) {
     Vec2 X = P-Q;
     Vec2 Y = A-B;

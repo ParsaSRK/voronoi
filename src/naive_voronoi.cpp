@@ -2,7 +2,7 @@
 
 using namespace std;
 
-vector<Polygon> Naive_Voronoi(const vector<Vec2>& sites) {
+vector<Polygon> naive_voronoi(const vector<Vec2>& sites) {
     u64 n = sites.size();
     if (!n) return {};
 
@@ -15,11 +15,6 @@ vector<Polygon> Naive_Voronoi(const vector<Vec2>& sites) {
     
     auto check_bound = [&](Vec2 P) -> bool {
         return P.x >= left && P.x <= right && P.y >= top && P.y <= bottom;
-    };
-
-    // boundary
-    vector<Polygon> ans{
-        {corners[0], corners[1], corners[2], corners[3]}
     };
 
     vector<Polygon> cells(n);
@@ -85,6 +80,8 @@ vector<Polygon> Naive_Voronoi(const vector<Vec2>& sites) {
     for(u64 i = 0; i < n; ++i) {
         for(u64 j = i+1; j < n; ++j) {
             for(u64 k = j+1; k < n; ++k) {
+                // skip collinear points
+                if (abs((sites[i]-sites[j]).cross(sites[i]-sites[k])) < EPS) continue;
                 Circle circum(sites[i], sites[j], sites[k]);
 
                 if (circum.o.x < left ||
@@ -116,10 +113,8 @@ vector<Polygon> Naive_Voronoi(const vector<Vec2>& sites) {
 
             return T1 > T2;
         });
-
-        ans.push_back(cells[i]);
     }
 
 
-    return ans;
+    return cells;
 };

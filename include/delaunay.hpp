@@ -15,7 +15,7 @@
 using namespace std;
 
 // super triangle padding coefficient
-static constexpr ld STCOEFF = 10000.0;
+inline constexpr ld STCOEFF = 10000.0;
 
 // O(N^2)
 vector<Triangle> bowyer_watson_delaunay(vector<Vec2>& sites);

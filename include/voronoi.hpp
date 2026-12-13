@@ -17,7 +17,7 @@ using DELAUNAY_FUNC = function<vector<Triangle> (vector<Vec2>&)>;
 Polygon hpi_intersect(Vec2 A, vector<HalfPlane>& hps);
 
 // O(N^4)
-vector<Polygon> Naive_Voronoi(const vector<Vec2>& sites);
+vector<Polygon> naive_voronoi(const vector<Vec2>& sites);
 
 // O(N^3)
 vector<Polygon> sutherland_hodgman_voronoi(const vector<Vec2>& sites);

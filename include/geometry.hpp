@@ -14,9 +14,9 @@ using namespace std;
 using u64 = std::size_t;
 using ld = double;
 
-static constexpr ld MARGIN = 50;
-static constexpr ld PADDING = 10;
-static constexpr ld EPS = 1e-6;
+inline constexpr ld MARGIN = 50;
+inline constexpr ld PADDING = 10;
+inline constexpr ld EPS = 1e-6;
 
 struct Vec2{
     ld x;
@@ -109,7 +109,7 @@ struct Triangle {
         sort(v.begin(), v.end());
     }
 
-    bool incircum(Vec2 P) {
+    bool incircum(Vec2 P) const {
         return circum.contains(P);
     }
 };
@@ -119,7 +119,7 @@ struct HalfPlane {
     Vec2 D;     // direction of the vector on the edge
     ld angle;   // angle of the direction
 
-    HalfPlane(Vec2 P, Vec2 D) : P(P), D(D) {
+    HalfPlane(Vec2 P, Vec2 D) : P(P), D(D / D.norm()) {
         angle = atan2(D.y, D.x);
     }
 
@@ -132,18 +132,25 @@ struct HalfPlane {
         return {P, D};
     }
 
+    bool sameDir(const HalfPlane& h) const {
+        return parallel(h) && D.dot(h.D) > 0;
+    }
+
+    bool parallel(const HalfPlane& h) const {
+        return abs(D.cross(h.D)) <= EPS;
+    }
+
     bool outside(Vec2 A) const {
         return D.cross(A-P) < -EPS;
     }
 
-    Vec2 intersect(const HalfPlane& other) {
-        auto p1 = P;
-        auto d1 = D;
-
+    Vec2 intersect(const HalfPlane& other) const {
         auto d1xd2 = D.cross(other.D);
 
+        assert(!parallel(other));
+
         ld t = (other.P-P).cross(other.D) / d1xd2;
-        return p1 + t * d1;
+        return P + t * D;
     }
 };
 

@@ -6,15 +6,33 @@ Polygon hpi_intersect(Vec2 A, vector<HalfPlane>& hps) {
 
     // Angular sort half planes O(NlogN)
     sort(hps.begin(), hps.end(), [&](auto& L, auto& R) {
-        if (L.angle == R.angle)
-            return (L.P-A).norm2() < (R.P-A).norm2();
-        
         return L.angle < R.angle;
     });
 
+    vector<HalfPlane> filtered;
+    filtered.reserve(hps.size());
+    
+    for(const auto& h: hps) {
+        if (filtered.empty() || !h.sameDir(filtered.back())) {
+            filtered.push_back(h);
+        } else if (h.outside(filtered.back().P)) {
+            filtered.back() = h;
+        }
+    }
+
+    if (filtered.size() > 1 && filtered.front().sameDir(filtered.back())) {
+        if (filtered.back().outside(filtered.front().P))
+            filtered.front() = filtered.back();
+        
+        filtered.pop_back();
+    }
+
+    hps = move(filtered);
+
     // Among the ones with equal angle, keep the closest O(N)
     hps.erase(
-        unique(hps.begin(), hps.end(), [&](auto& L, auto& R) {return L.angle == R.angle;}),
+        unique(hps.begin(), hps.end(),
+        [&](auto& L, auto& R) {return L.angle == R.angle;}),
         hps.end()
     );
 
@@ -97,6 +115,9 @@ vector<Polygon> hpi_via_delaunay_voronoi(vector<Vec2>& sites, DELAUNAY_FUNC dela
     ld bottom = corners[2].y;
 
     vector<Triangle> triangles = delaunay(sites);
+    
+    // collinear points or two points
+    if (triangles.empty()) return direct_hpi_voronoi(sites);
 
     vector<Polygon> cells(n);
     vector<unordered_set<u64>> adj(n);
@@ -113,7 +134,7 @@ vector<Polygon> hpi_via_delaunay_voronoi(vector<Vec2>& sites, DELAUNAY_FUNC dela
     #pragma omp parallel for
     for(u64 i = 0; i < n; ++i) {
         vector<HalfPlane> hps;
-        hps.reserve(n+4);
+        hps.reserve(adj[i].size()+4);
         const auto& A = sites[i];
 
         // boundary half planes
