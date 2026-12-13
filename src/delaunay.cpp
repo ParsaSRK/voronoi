@@ -23,22 +23,14 @@ vector<Triangle> bowyer_watson_delaunay(vector<Vec2>& sites) {
     sites.push_back(O + Vec2(-c*r, r/2));
     triangles.emplace_back(n, n+1, n+2, sites);
     
-    vector<uint8_t> bad;
     for(u64 i = 0; i < n; ++i) {
         auto& p = sites[i];
-        bad.assign(triangles.size(), 0);
         unordered_set<u64> edges;
 
         // find bad triangles and neccesary edges
-        #pragma omp parallel for
-        for(u64 j = 0; j < triangles.size(); ++j) {
-            auto& t = triangles[j];
-            bad[j] = t.incircum(p);
-        }
-
-        // erase bad triangles
         for(u64 j = triangles.size(); j-- > 0;) {
-            if (bad[j]) {
+            auto& t = triangles[j];
+            if (t.incircum(p)) {
                 auto& v = triangles[j].v;
                 array<u64, 3> e;
                 e[0] = (v[0] << 32) | v[1];
@@ -63,23 +55,14 @@ vector<Triangle> bowyer_watson_delaunay(vector<Vec2>& sites) {
         assert(triangles.size() == 2*(i+1)+1);
     }
     
-    bad.assign(triangles.size(), 0);
-
     // delete triangulations with super triangle
-    for(u64 j = 0; j < triangles.size(); ++j) {
+    for(u64 j = triangles.size(); j-- > 0;) {
         for(auto vertex: triangles[j].v) {
             if (vertex >= n) {
-                bad[j] = 1;
+                triangles[j] = move(triangles.back());
+                triangles.pop_back();
                 break;
             }
-        }
-    }
-
-    // erase bad triangles
-    for(u64 j = triangles.size(); j-- > 0;) {
-        if (bad[j]) {
-            triangles[j] = move(triangles.back());
-            triangles.pop_back();
         }
     }
 

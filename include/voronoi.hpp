@@ -26,4 +26,5 @@ vector<Polygon> sutherland_hodgman_voronoi(const vector<Vec2>& sites);
 vector<Polygon> direct_hpi_voronoi(const vector<Vec2>& sites);
 
 // O(NlogN + O(Delaunay))
+// O(N^2logN) for collinear points
 vector<Polygon> hpi_via_delaunay_voronoi(vector<Vec2>& sites, DELAUNAY_FUNC delaunay);

@@ -119,7 +119,11 @@ struct HalfPlane {
     Vec2 D;     // direction of the vector on the edge
     ld angle;   // angle of the direction
 
-    HalfPlane(Vec2 P, Vec2 D) : P(P), D(D / D.norm()) {
+    HalfPlane(Vec2 P, Vec2 D) : P(P), D(D) {
+        ld len = D.norm();
+        assert(len > 0);
+
+        D = D / len;
         angle = atan2(D.y, D.x);
     }
 

@@ -2,10 +2,10 @@
 
 using namespace std;
 
-Polygon hpi_intersect(Vec2 A, vector<HalfPlane>& hps) {
+Polygon hpi_intersect(vector<HalfPlane>& hps) {
 
     // Angular sort half planes O(NlogN)
-    sort(hps.begin(), hps.end(), [&](auto& L, auto& R) {
+    sort(hps.begin(), hps.end(), [](auto& L, auto& R) {
         return L.angle < R.angle;
     });
 
@@ -28,13 +28,6 @@ Polygon hpi_intersect(Vec2 A, vector<HalfPlane>& hps) {
     }
 
     hps = move(filtered);
-
-    // Among the ones with equal angle, keep the closest O(N)
-    hps.erase(
-        unique(hps.begin(), hps.end(),
-        [&](auto& L, auto& R) {return L.angle == R.angle;}),
-        hps.end()
-    );
 
     // Intersect in monotonic deque O(N)
     deque<HalfPlane> dq;
@@ -99,7 +92,7 @@ vector<Polygon> direct_hpi_voronoi(const vector<Vec2>& sites) {
         }
 
         // intersect all
-        cells[i] = hpi_intersect(A, hps);
+        cells[i] = hpi_intersect(hps);
     }
     return cells;
 }
@@ -120,15 +113,15 @@ vector<Polygon> hpi_via_delaunay_voronoi(vector<Vec2>& sites, DELAUNAY_FUNC dela
     if (triangles.empty()) return direct_hpi_voronoi(sites);
 
     vector<Polygon> cells(n);
-    vector<unordered_set<u64>> adj(n);
+    vector<vector<u64>> adj(n);
 
     for(auto& t: triangles) {
-        adj[t.v[0]].insert(t.v[1]);
-        adj[t.v[0]].insert(t.v[2]);
-        adj[t.v[1]].insert(t.v[0]);
-        adj[t.v[1]].insert(t.v[2]);
-        adj[t.v[2]].insert(t.v[1]);
-        adj[t.v[2]].insert(t.v[0]);
+        adj[t.v[0]].push_back(t.v[1]);
+        adj[t.v[0]].push_back(t.v[2]);
+        adj[t.v[1]].push_back(t.v[0]);
+        adj[t.v[1]].push_back(t.v[2]);
+        adj[t.v[2]].push_back(t.v[0]);
+        adj[t.v[2]].push_back(t.v[1]);
     }
 
     #pragma omp parallel for
@@ -147,7 +140,7 @@ vector<Polygon> hpi_via_delaunay_voronoi(vector<Vec2>& sites, DELAUNAY_FUNC dela
             hps.push_back(HalfPlane::calcHP(A, sites[j]));
         }
 
-        cells[i] = hpi_intersect(A, hps);
+        cells[i] = hpi_intersect(hps);
     }
     
     return cells;
