@@ -1,67 +1,39 @@
-#pragma once
-#include <algorithm>
-#include <vector>
-
-#include "raylib.h"
-#include "geometry.hpp"
+#include "voronoi.hpp"
 
 using namespace std;
 
-inline bool inside(Vector2 P, Vector2 A, Vector2 B) {
-    return norm(P-A) <= norm(P-B) + EPS;
+static bool inside(Vec2 P, Vec2 A, Vec2 B) {
+    return (P-A).norm() <= (P-B).norm() + EPS;
 }
 
-inline Vector2 isect(Vector2 P, Vector2 Q, Vector2 A, Vector2 B, bool& crossed) {
-    Vector2 X = P-Q;
-    Vector2 Y = A-B;
-    Vector2 Z = A+B;
+static Vec2 isect(Vec2 P, Vec2 Q, Vec2 A, Vec2 B, bool& crossed) {
+    Vec2 X = P-Q;
+    Vec2 Y = A-B;
+    Vec2 Z = A+B;
 
-    if (abs(dot(X, Y)) < EPS) {
+    if (abs(X.dot(Y)) < EPS) {
         crossed = false;
         return {};
     }
 
-    float t = -(dot(Y,Z) - 2.f * dot(Y, P)) / (2.f * dot(Y, X));
+    ld t = -(Y.dot(Z) - 2.f * Y.dot(P)) / (2.f * Y.dot(X));
     // t in [0, 1)
 
     if (t >= -EPS && t < 1.f - EPS) {
-        t = clamp(t, 0.f, 1.f);
+        t = clamp(t, static_cast<ld>(0.0), static_cast<ld>(1.0));
         crossed = true;
-        return P - t*(X);
+        return P - t*X;
     }
 
     crossed = false;
     return{};
 }
 
-inline vector<Polygon> sh_voronoi(const vector<Vector2>& sites) {
-
-    if(sites.empty()) return{};
-
-    float left = sites[0].x; 
-    float right = sites[0].x;
-    float top = sites[0].y; 
-    float bottom = sites[0].y;
-
+vector<Polygon> sutherland_hodgman_voronoi(const vector<Vec2>& sites) {
     u64 n = sites.size();
-    for(u64 i = 1; i < n; ++i) {
-        left = min(left, sites[i].x);
-        right = max(right, sites[i].x);
-        top = min(top, sites[i].y);
-        bottom = max(bottom, sites[i].y);
-    }
+    if (!n) return {};
 
-    left   -= 10.f;
-    right  += 10.f;
-    top    -= 10.f;
-    bottom += 10.f;
-
-    vector<Vector2> corners {
-        {left, top},
-        {left, bottom},
-        {right, bottom},
-        {right, top},
-    };
+    vector<Vec2> corners = calcBoundary(sites);
 
     vector<Polygon> cells(n);
     for(u64 i = 0; i < n; ++i) {
@@ -70,11 +42,11 @@ inline vector<Polygon> sh_voronoi(const vector<Vector2>& sites) {
         for(u64 j = 0; j < n; ++j) {
             if (i == j) continue;
             u64 siz = cells[i].size();
-            vector<pair<std::ptrdiff_t, Vector2>> inters{};
+            vector<pair<std::ptrdiff_t, Vec2>> inters{};
             inters.reserve(2);
             for(u64 k = 0; k < siz; ++k) {
                 bool crossed;
-                Vector2 inter = isect(cells[i][k], cells[i][(k+1)%siz], sites[i], sites[j], crossed);
+                Vec2 inter = isect(cells[i][k], cells[i][(k+1)%siz], sites[i], sites[j], crossed);
                 if (crossed) inters.push_back({k, inter});
             }
 
@@ -82,9 +54,9 @@ inline vector<Polygon> sh_voronoi(const vector<Vector2>& sites) {
 
             auto k1 = inters[0].first;
             auto k2 = inters[1].first;
-            auto P = cells[i][static_cast<u64>(k1)+1];
+            auto P = cells[i][(static_cast<u64>(k1)+1)%siz];
 
-            bool outside = norm(P-sites[i]) > norm(P-sites[j]);
+            bool outside = (P-sites[i]).norm2() > (P-sites[j]).norm2();
 
             if (outside) {
                 if (cells[i][static_cast<u64>(k1)] == inters[0].second) --k1;

@@ -1,39 +1,19 @@
-#pragma once
-#include <algorithm>
-#include <vector>
-
-#include "raylib.h"
-#include "geometry.hpp"
+#include "voronoi.hpp"
 
 using namespace std;
 
-inline vector<Polygon> Naive_Voronoi(const vector<Vector2>& sites) {
-    float left = sites[0].x; 
-    float right = sites[0].x;
-    float top = sites[0].y; 
-    float bottom = sites[0].y;
-
+vector<Polygon> Naive_Voronoi(const vector<Vec2>& sites) {
     u64 n = sites.size();
-    for(u64 i = 1; i < n; ++i) {
-        left = min(left, sites[i].x);
-        right = max(right, sites[i].x);
-        top = min(top, sites[i].y);
-        bottom = max(bottom, sites[i].y);
-    }
+    if (!n) return {};
 
-    left   -= 10.f;
-    right  += 10.f;
-    top    -= 10.f;
-    bottom += 10.f;
+    vector<Vec2> corners = calcBoundary(sites);
 
-    vector<Vector2> corners {
-        {left, top},
-        {left, bottom},
-        {right, bottom},
-        {right, top},
-    };
-
-    auto check_bound = [&](Vector2 P) -> bool {
+    ld left = corners[0].x;
+    ld right = corners[2].x;
+    ld top = corners[0].y;
+    ld bottom = corners[2].y;
+    
+    auto check_bound = [&](Vec2 P) -> bool {
         return P.x >= left && P.x <= right && P.y >= top && P.y <= bottom;
     };
 
@@ -42,7 +22,7 @@ inline vector<Polygon> Naive_Voronoi(const vector<Vector2>& sites) {
         {corners[0], corners[1], corners[2], corners[3]}
     };
 
-    vector<vector<Vector2>> cells(n);
+    vector<Polygon> cells(n);
 
     // Considering boundary intersections
     for(u64 i = 0; i < n; ++i) {
@@ -52,18 +32,18 @@ inline vector<Polygon> Naive_Voronoi(const vector<Vector2>& sites) {
 
             auto a = A.x-B.x;
             auto b = A.y-B.y;
-            auto f = (norm(A) - norm(B))/2;
+            auto f = (A.norm2() - B.norm2())/2;
 
-            vector<Vector2> cand;
-            if (abs(a) > 1e-6f) {
-                Vector2 P1 = {(f-top*b)/a, top};
-                Vector2 P2 = {(f-bottom*b)/a, bottom};
+            vector<Vec2> cand;
+            if (abs(a) > EPS) {
+                Vec2 P1 = {(f-top*b)/a, top};
+                Vec2 P2 = {(f-bottom*b)/a, bottom};
                 if(check_bound(P1)) cand.push_back(P1);
                 if(check_bound(P2)) cand.push_back(P2);
             }
-            if (abs(b) > 1e-6f) {
-                Vector2 P1 = {left, (f-left*a)/b};
-                Vector2 P2 = {right, (f-right*a)/b};
+            if (abs(b) > EPS) {
+                Vec2 P1 = {left, (f-left*a)/b};
+                Vec2 P2 = {right, (f-right*a)/b};
                 if(check_bound(P1)) cand.push_back(P1);
                 if(check_bound(P2)) cand.push_back(P2);
             }
@@ -75,7 +55,7 @@ inline vector<Polygon> Naive_Voronoi(const vector<Vector2>& sites) {
                 for(u64 c = 0; c < cand.size(); ++c) {
                     if (!alive[c]) continue;
 
-                    if (norm(sites[k]-cand[c]) < norm(A-cand[c])-EPS) {
+                    if ((sites[k]-cand[c]).norm2() < (A-cand[c]).norm2()-EPS) {
                         alive[c] = false;
                     }
                 }
@@ -94,7 +74,7 @@ inline vector<Polygon> Naive_Voronoi(const vector<Vector2>& sites) {
     for(const auto& p: corners) {
         u64 best = 0;
         for(u64 i = 1; i < n; ++i) {
-            if (norm(p-sites[i]) < norm(p-sites[best])) {
+            if ((p-sites[i]).norm2() < (p-sites[best]).norm2()) {
                 best = i;
             }
         }
@@ -105,7 +85,7 @@ inline vector<Polygon> Naive_Voronoi(const vector<Vector2>& sites) {
     for(u64 i = 0; i < n; ++i) {
         for(u64 j = i+1; j < n; ++j) {
             for(u64 k = j+1; k < n; ++k) {
-                Circle circum = circumcenter(sites[i], sites[j], sites[k]);
+                Circle circum(sites[i], sites[j], sites[k]);
 
                 if (circum.o.x < left ||
                     circum.o.x > right ||
@@ -115,7 +95,7 @@ inline vector<Polygon> Naive_Voronoi(const vector<Vector2>& sites) {
                 bool fine = true;
                 for(u64 l = 0; l < n; ++l) {
                     if (l == i || l == j || l == k) continue;
-                    if (norm(sites[l] - circum.o) < circum.r - EPS) {
+                    if ((sites[l] - circum.o).norm2() < circum.r2 - EPS) {
                         fine = false;
                         break;
                     }
@@ -131,8 +111,8 @@ inline vector<Polygon> Naive_Voronoi(const vector<Vector2>& sites) {
 
     for(u64 i = 0; i < n; ++i) {
         sort(cells[i].begin(), cells[i].end(), [&](auto& A, auto& B){
-            float T1 = atan2(A.y-sites[i].y, A.x-sites[i].x);
-            float T2 = atan2(B.y-sites[i].y, B.x-sites[i].x);
+            ld T1 = atan2(A.y-sites[i].y, A.x-sites[i].x);
+            ld T2 = atan2(B.y-sites[i].y, B.x-sites[i].x);
 
             return T1 > T2;
         });
@@ -143,5 +123,3 @@ inline vector<Polygon> Naive_Voronoi(const vector<Vector2>& sites) {
 
     return ans;
 };
-
-

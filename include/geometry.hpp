@@ -1,22 +1,155 @@
 #pragma once
 
 #include "raylib.h"
+
 #include <vector>
 #include <cmath>
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <iostream>
 
 using namespace std;
 
-const float MARGIN = 50.f;
-const float EPS = 1e-5f;
 using u64 = std::size_t;
+using ld = double;
 
-using Polygon = vector<Vector2>;
+static constexpr ld MARGIN = 50;
+static constexpr ld PADDING = 10;
+static constexpr ld EPS = 1e-6;
 
-struct Circle {
-    Vector2 o;
-    float r;
+struct Vec2{
+    ld x;
+    ld y;
+
+    Vec2(ld x, ld y) : x{x}, y{y} {};
+    Vec2() : x{0.0L}, y{0.0L} {};
+
+    ld dot(Vec2 v) const {
+        return x*v.x + y*v.y;
+    }
+    ld norm2() const {
+        return dot(*this);
+    }
+    ld norm() const {
+        return sqrt(norm2());
+    }
+    ld cross(Vec2 v) const {
+        return x*v.y - v.x*y;
+    }
+    Vec2 operator+(Vec2 v) const {
+        return {x + v.x, y + v.y};
+    }
+    Vec2 operator-() const {
+        return {-x, -y};
+    }
+    Vec2 operator-(Vec2 v) const {
+        return *this + (-v);
+    }
+    Vec2 operator*(ld s) const {
+        return {s*x, s*y};
+    }
+    Vec2 operator/(ld s) const {
+        return *this * (1/s);
+    }
+    bool operator==(Vec2 v) const {
+        return (*this-v).norm2() <= EPS*EPS;
+    }
+
+    friend Vec2 operator*(ld s, Vec2 v) {
+        return v * s;
+    }
+
+    operator Vector2() const{
+        return {static_cast<float>(x), static_cast<float>(y)};
+    }
+
+    friend ostream& operator<<(ostream& out, Vec2 v) {
+        out << "(" << v.x << ", " << v.y << ")";
+        return out;
+    }
 };
 
+using Polygon = vector<Vec2>;
+
+struct Circle {
+    Vec2 o;     // origin
+    ld r2;      // radius^2
+
+    Circle(Vec2 o, ld r2) : o{o}, r2{r2} {}
+
+    Circle(Vec2 A, Vec2 B, Vec2 C) {
+        Vec2 u = B-A;
+        Vec2 v = C-A;
+
+        ld det = 2 * u.cross(v);
+        assert(det != 0);
+
+        ld e = u.norm2();
+        ld f = v.norm2();
+
+        Vec2 X{
+            (e*v.y - u.y*f) / det,
+            (u.x*f - e*v.x) / det
+        };
+        o = A+X;
+        r2 = X.norm2();
+    }
+
+    bool contains(Vec2 p) const {
+        return (p-o).norm2() < r2;
+    }
+};
+
+struct Triangle {
+    array<u64, 3> v;    // sorted incides of points in sites
+    Circle circum;      // circumcircle of the triangle
+
+    Triangle(u64 a, u64 b, u64 c, const vector<Vec2>& sites) : v{a, b, c}, circum(sites[a], sites[b], sites[c]) {
+        sort(v.begin(), v.end());
+    }
+
+    bool incircum(Vec2 P) {
+        return circum.contains(P);
+    }
+};
+
+struct HalfPlane {
+    Vec2 P;     // a point on the edge
+    Vec2 D;     // direction of the vector on the edge
+    ld angle;   // angle of the direction
+
+    HalfPlane(Vec2 P, Vec2 D) : P(P), D(D) {
+        angle = atan2(D.y, D.x);
+    }
+
+    // finds the halfplane between points A and B
+    // closed to point A is considered inside
+    static HalfPlane calcHP(Vec2 A, Vec2 B) {
+        Vec2 P = (A+B)/2;
+        Vec2 D = {A.y - B.y, B.x - A.x};
+        if (D.cross(A-P) < 0) D = -D;
+        return {P, D};
+    }
+
+    bool outside(Vec2 A) const {
+        return D.cross(A-P) < -EPS;
+    }
+
+    Vec2 intersect(const HalfPlane& other) {
+        auto p1 = P;
+        auto d1 = D;
+
+        auto d1xd2 = D.cross(other.D);
+
+        ld t = (other.P-P).cross(other.D) / d1xd2;
+        return p1 + t * d1;
+    }
+};
+
+// draws polygon edge with color.
+// points have to be in counter-clockwise order in raylib representation
+// (p2-p1).cross(p3-p1) < 0
 inline void drawPolygon(const Polygon& p, Color color) {
     if (p.size() < 2) return;
 
@@ -25,69 +158,39 @@ inline void drawPolygon(const Polygon& p, Color color) {
     }
 }
 
+// fills polygon with color
+// points have to be in counter-clockwise order in raylib representation
+// (p2-p1).cross(p3-p1) < 0
 inline void fillPolygon(const Polygon& p, Color color) {
     if (p.size() < 3) return;
-
-    DrawTriangleFan(p.data(), static_cast<int>(p.size()), color);
+    vector<Vector2> vertices(p.begin(), p.end());
+    DrawTriangleFan(vertices.data(), static_cast<int>(vertices.size()), color);
 }
 
-inline float norm(Vector2 v) {
-    return v.x*v.x + v.y*v.y;
-}
+inline Polygon calcBoundary(const vector<Vec2>& sites) {
+    if(sites.empty()) return{};
 
-inline float cross(Vector2 u, Vector2 v) {
-    return u.x*v.y - u.y*v.x;
-}
+    ld left = sites[0].x; 
+    ld right = sites[0].x;
+    ld top = sites[0].y; 
+    ld bottom = sites[0].y;
 
-inline double cross64(Vector2 u, Vector2 v) {
-    return static_cast<double>(u.x) * v.y - static_cast<double>(u.y) * v.x;
-}
+    for(u64 i = 1; i < sites.size(); ++i) {
+        left = min(left, sites[i].x);
+        right = max(right, sites[i].x);
+        top = min(top, sites[i].y);
+        bottom = max(bottom, sites[i].y);
+    }
 
-inline float dot(Vector2 u, Vector2 v) {
-    return u.x*v.x + u.y*v.y;
-}
+    left   -= PADDING;
+    right  += PADDING;
+    top    -= PADDING;
+    bottom += PADDING;
 
-inline Vector2 operator-(Vector2 u, Vector2 v) {
-    return {u.x-v.x, u.y-v.y};
-}
-
-inline Vector2 operator+(Vector2 u, Vector2 v) {
-    return {u.x+v.x, u.y+v.y};
-}
-
-inline Vector2 operator*(Vector2 u, float s) {
-    return {u.x*s, u.y*s};
-}
-
-inline Vector2 operator*(float s, Vector2 u) {
-    return {u.x*s, u.y*s};
-}
-
-inline Vector2 operator/(Vector2 u, float s) {
-    return u * (1/s);
-}
-
-inline bool operator==(Vector2 u, Vector2 v) {
-    return abs(u.x-v.x) < EPS && abs(u.y-v.y) < EPS;
-}
-
-inline Vector2 operator-(Vector2 u) {
-    return {-u.x, -u.y};
-}
-
-inline Circle circumcenter(Vector2 A, Vector2 B, Vector2 C) {
-    auto u = A-B;
-    auto v = B-C;
-
-    auto det = cross(u, v);
-    if (abs(det) < 1e-6f) return {{-1.f, -1.f}, 0.f};
-    auto e = (norm(A) - norm(B)) / 2.f;
-    auto f = (norm(B) - norm(C)) / 2.f;
-
-    auto x = (e*v.y - u.y*f)/det;
-    auto y = (u.x*f - e*v.x)/det;
-
-    Vector2 O{x, y};
-
-    return {O, norm(A-O)};
+    return {
+        {left, top},
+        {left, bottom},
+        {right, bottom},
+        {right, top},
+    };
 }
