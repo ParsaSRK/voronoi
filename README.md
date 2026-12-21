@@ -1,4 +1,4 @@
-# voronoi
+# Voronoi
 Implementation and visualization of four Voronoi diagram construction algorithms in C++ using raylib.
 
 ![Voronoi Diagram](report/figures/readme-picture.png)
