@@ -1,5 +1,7 @@
 #include "delaunay.hpp"
 
+#include <unordered_set>
+
 vector<Triangle> bowyer_watson_delaunay(vector<Vec2>& sites) {
     u64 n = sites.size();
     if (!n) return {};

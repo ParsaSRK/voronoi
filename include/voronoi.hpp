@@ -2,13 +2,8 @@
 
 #include "geometry.hpp"
 
-#include "raylib.h"
-
-#include <algorithm>
 #include <vector>
-#include <deque>
 #include <cassert>
-#include <unordered_set>
 #include <functional>
 
 using DELAUNAY_FUNC = function<vector<Triangle> (vector<Vec2>&)>;

@@ -1,5 +1,7 @@
 #include "voronoi.hpp"
 
+#include <deque>
+
 using namespace std;
 
 Polygon hpi_intersect(vector<HalfPlane>& hps) {
@@ -73,7 +75,6 @@ vector<Polygon> direct_hpi_voronoi(const vector<Vec2>& sites) {
 
     vector<Polygon> cells(n);
     
-    #pragma omp parallel for
     for(u64 i = 0; i < n; ++i) {
         vector<HalfPlane> hps;
         hps.reserve(n+4);
@@ -124,7 +125,6 @@ vector<Polygon> hpi_via_delaunay_voronoi(vector<Vec2>& sites, DELAUNAY_FUNC dela
         adj[t.v[2]].push_back(t.v[1]);
     }
 
-    #pragma omp parallel for
     for(u64 i = 0; i < n; ++i) {
         vector<HalfPlane> hps;
         hps.reserve(adj[i].size()+4);

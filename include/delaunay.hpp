@@ -1,16 +1,9 @@
 #pragma once
 
-#include "raylib.h"
-
 #include "geometry.hpp"
 
-#include <algorithm>
 #include <vector>
 #include <cassert>
-#include <array>
-#include <unordered_set>
-#include <cstdint>
-#include <functional>
 
 using namespace std;
 

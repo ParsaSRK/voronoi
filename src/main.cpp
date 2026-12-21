@@ -5,7 +5,6 @@
 #include <raylib.h>
 
 #include <vector>
-#include <algorithm>
 #include <iostream>
 #include <array>
 #include <random>
@@ -13,14 +12,14 @@
 
 using namespace std;
 
-const u64 N = 1000;
+const u64 N = 500;
+
+const ld HEIGHT = 700;
+const ld WIDTH = 1000;
 
 int main() {
-    InitWindow(1280, 720, "Voronoi Diagram");
-    ToggleBorderlessWindowed();
+    InitWindow(WIDTH, HEIGHT, "Voronoi Diagram");
 
-    const ld HEIGHT = GetScreenHeight();
-    const ld WIDTH = GetScreenWidth();
 
     random_device rd;
 

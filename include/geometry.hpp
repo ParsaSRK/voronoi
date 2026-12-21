@@ -85,15 +85,14 @@ struct Circle {
         ld det = 2 * u.cross(v);
         assert(det != 0);
 
-        ld e = u.norm2();
-        ld f = v.norm2();
+        ld e = B.norm2() - A.norm2();
+        ld f = C.norm2() - A.norm2();
 
-        Vec2 X{
+        o = {
             (e*v.y - u.y*f) / det,
             (u.x*f - e*v.x) / det
         };
-        o = A+X;
-        r2 = X.norm2();
+        r2 = (o-A).norm2();
     }
 
     bool contains(Vec2 p) const {
@@ -102,7 +101,7 @@ struct Circle {
 };
 
 struct Triangle {
-    array<u64, 3> v;    // sorted incides of points in sites
+    array<u64, 3> v;    // sorted indices of points in sites
     Circle circum;      // circumcircle of the triangle
 
     Triangle(u64 a, u64 b, u64 c, const vector<Vec2>& sites) : v{a, b, c}, circum(sites[a], sites[b], sites[c]) {
@@ -128,7 +127,7 @@ struct HalfPlane {
     }
 
     // finds the halfplane between points A and B
-    // closed to point A is considered inside
+    // closer to point A is considered inside
     static HalfPlane calcHP(Vec2 A, Vec2 B) {
         Vec2 P = (A+B)/2;
         Vec2 D = {A.y - B.y, B.x - A.x};
@@ -165,7 +164,7 @@ inline void drawPolygon(const Polygon& p, Color color) {
     if (p.size() < 2) return;
 
     for (size_t i = 0; i < p.size(); ++i) {
-        DrawLineEx(p[i], p[(i + 1) % p.size()], 1.0f, color);
+        DrawLineEx(p[i], p[(i + 1) % p.size()], 3.0f, color);
     }
 }
 
