@@ -1,7 +1,7 @@
 # voronoi
 Implementation and visualization of four Voronoi diagram construction algorithms in C++ using raylib.
 
-![Voronoi Diagram](report/figures/sample-voronoi.png)
+![Voronoi Diagram](report/figures/readme-picture.png)
 
 ## Algorithms
 - Brute-Force Circumcircles - O(N^4)
